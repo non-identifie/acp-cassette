@@ -1,0 +1,45 @@
+# Hooks call the `just` verbs so they cannot drift from CI. Read-only: auto-fix
+# with `just fix`.
+pre-commit:
+  parallel: true
+  commands:
+    lint-md:
+      run: just lint-md
+    fmt-check:
+      run: just fmt-check
+    lint:
+      run: just lint
+
+commit-msg:
+  commands:
+    gitmoji:
+      run: |
+        first="$(head -n1 "{1}")"
+        # Allow rebase scaffolding subjects (`git commit --fixup`/`--squash`/`--amend`).
+        case "$first" in fixup!*|squash!*|amend!*) exit 0 ;; esac
+        # git blanks a tab/CR-only subject after this hook, so test for
+        # non-whitespace rather than for emptiness.
+        if ! printf '%s' "$first" | grep -q '[^[:space:]]'; then
+          echo "✗ Commit title must not be empty — see CONTRIBUTING.md"
+          exit 1
+        fi
+        if echo "$first" | grep -Eq '^[ -~]'; then
+          echo "✗ Commit title must start with a gitmoji — see CONTRIBUTING.md"
+          exit 1
+        fi
+
+pre-push:
+  commands:
+    test:
+      run: just test
+    gitleaks:
+      # Requires `gitleaks` on PATH (brew install gitleaks); resolves the
+      # default branch at run time rather than assuming `main`.
+      run: |
+        base="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)"
+        if [ -z "$base" ]; then
+          git fetch -q origin > /dev/null 2>&1
+          git remote set-head origin --auto > /dev/null 2>&1
+          base="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)"
+        fi
+        gitleaks detect --redact --no-banner --log-opts "${base:-origin/main}..HEAD"

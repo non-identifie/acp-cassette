@@ -1,0 +1,9 @@
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        actions/*: ref-pin
+        jdx/mise-action: ref-pin
+        rust-lang/crates-io-auth-action: ref-pin
+        Swatinem/rust-cache: ref-pin
+        taiki-e/install-action: ref-pin

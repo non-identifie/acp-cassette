@@ -1,0 +1,45 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "automergeStrategy": "rebase",
+  "commitMessagePrefix": "⬆️",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":maintainLockFilesWeekly",
+    "group:allNonMajor"
+  ],
+  "labels": ["dependencies"],
+  "lockFileMaintenance": {
+    "automerge": true,
+    "commitMessagePrefix": "📌",
+    "enabled": true,
+    "schedule": ["* * * * 0,6"]
+  },
+  "packageRules": [
+    {
+      "automerge": true,
+      "matchUpdateTypes": ["minor", "patch"]
+    },
+    {
+      "automerge": true,
+      "groupName": "digest pins",
+      "matchUpdateTypes": ["digest", "pin"]
+    },
+    {
+      "commitMessagePrefix": "👷",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["major"]
+    }
+  ],
+  "platformAutomerge": true,
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "schedule": ["* * * * 0,6"],
+  "semanticCommits": "disabled",
+  "timezone": "Europe/Paris",
+  "vulnerabilityAlerts": {
+    "automerge": false,
+    "commitMessagePrefix": "🔒",
+    "labels": ["dependencies", "security"]
+  }
+}

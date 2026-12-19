@@ -1,0 +1,18 @@
+# MD051 anchors differ from GitHub's on emoji headings; silence a link with
+# `<!-- rumdl-disable-next-line MD051 -->` rather than a whole file.
+
+[global]
+# Prose doesn't hard-wrap, and code fences and URLs exceed any line limit.
+disable = ["MD013"]
+
+# Gitignored paths are skipped already (respect-gitignore); these survive that.
+exclude = [
+  "**/node_modules",
+  ".git",      # not in .gitignore, and agents park scratch Markdown there
+  "CLAUDE.md", # a one-line `@AGENTS.md` pointer, not prose
+]
+
+# Globs, not paths — `.github/PULL_REQUEST_TEMPLATE.md` matches nothing, silently.
+[per-file-ignores]
+# The PR title serves as the H1.
+"**/PULL_REQUEST_TEMPLATE.md" = ["MD041"]
