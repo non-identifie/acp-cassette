@@ -1,9 +1,17 @@
-//! Injects `ACP_CASSETTE_BUILD_SHA` at compile time from `git rev-parse
-//! --short HEAD`. Absent `.git` (a source tarball) the env var is never set and
+//! Injects `ACP_CASSETTE_BUILD_SHA` at compile time: from the packaged crate's
+//! `.cargo_vcs_info.json`, else from `git rev-parse --short HEAD` when the crate
+//! is its own repository's root. Neither (a bare tarball) leaves it unset and
 //! `version::compose` falls back to `(dev)`.
 
+use std::fs;
 use std::path::Path;
 use std::process::Command;
+
+#[allow(dead_code, reason = "build.rs only calls `packaged_sha`")]
+#[path = "src/version.rs"]
+mod version;
+
+const VCS_INFO: &str = ".cargo_vcs_info.json";
 
 fn git_stdout(args: &[&str]) -> Option<String> {
     let output = Command::new("git").args(args).output().ok()?;
@@ -15,7 +23,19 @@ fn git_stdout(args: &[&str]) -> Option<String> {
         .map(|s| s.trim().to_string())
 }
 
-fn main() {
+// why: a registry source under `~/.cargo` can sit inside an enclosing repo
+// (a dotfiles checkout of `$HOME`), whose HEAD names some other commit.
+fn is_own_repo_root() -> bool {
+    let Some(toplevel) = git_stdout(&["rev-parse", "--show-toplevel"]) else {
+        return false;
+    };
+    match (fs::canonicalize(toplevel), fs::canonicalize(".")) {
+        (Ok(toplevel), Ok(crate_root)) => toplevel == crate_root,
+        _ => false,
+    }
+}
+
+fn watch_head() {
     // why: `--git-path` resolves HEAD to the worktree-local dir and a branch
     // ref to the *common* dir, which a hand-concatenated `--git-dir` gets
     // wrong in a worktree. A packed branch ref has no file at that path, so
@@ -39,8 +59,25 @@ fn main() {
             println!("cargo:rerun-if-changed={packed}");
         }
     }
+}
 
-    if let Some(sha) = git_stdout(&["rev-parse", "--short", "HEAD"]) {
+fn checkout_sha() -> Option<String> {
+    if !is_own_repo_root() {
+        return None;
+    }
+    watch_head();
+    git_stdout(&["rev-parse", "--short", "HEAD"])
+}
+
+fn main() {
+    let sha = match fs::read_to_string(VCS_INFO) {
+        Ok(vcs_info) => {
+            println!("cargo:rerun-if-changed={VCS_INFO}");
+            version::packaged_sha(&vcs_info)
+        }
+        Err(_) => checkout_sha(),
+    };
+    if let Some(sha) = sha {
         println!("cargo:rustc-env=ACP_CASSETTE_BUILD_SHA={sha}");
     }
 }
