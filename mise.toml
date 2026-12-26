@@ -1,7 +1,7 @@
 # Stack-independent tooling for the quality gate. Stack toolchains keep their
 # own pins: .tool-versions, rust-toolchain.toml, .python-version.
 [tools]
-rumdl = "0.4.3"
+rumdl = "0.4.4"
 zizmor = "1.33.1"
 # A prebuilt release binary rather than `cargo:cargo-deny`, which would
 # compile it from source on every fresh CI runner.
